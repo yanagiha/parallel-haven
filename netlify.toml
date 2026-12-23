@@ -1,5 +1,7 @@
 [build]
   base = "deploy"
+  # Source pages and static assets live outside this base directory.
+  ignore = "exit 1"
   command = "node build.cjs"
   publish = "dist"
 
