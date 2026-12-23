@@ -1,0 +1,8 @@
+[build]
+  base = "deploy"
+  command = "node build.cjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NODE_ENV = "production"
