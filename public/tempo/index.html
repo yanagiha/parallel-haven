@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tempo | 今日の配分</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7f4;color:#212220;font:15px Arial,"Hiragino Sans","Noto Sans JP",sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:9px}
+button:hover{background:#efefeb}
+svg{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header,main{width:min(1160px,92%);margin:auto}
+header,.flex,.heading,.row,.tabs,.summary,.brand{display:flex;align-items:center}
+header,.flex,.heading,.row{justify-content:space-between}
+header{height:84px;border-bottom:1px solid #deded9}
+.brand{font:bold 27px Arial;letter-spacing:-1.4px;gap:12px}
+.logo{display:flex;gap:3px;align-items:end;transform:skew(-13deg);margin-left:4px}
+.logo i{width:7px;height:16px;background:#7464ff;border-radius:3px}
+.logo i:nth-child(2){height:27px}.logo i:last-child{height:21px}
+#saved{color:#737570;font-size:12px;display:flex;align-items:center;gap:7px;margin-right:20px}
+.icon{width:34px;height:34px;color:#858680}
+.heading{margin:42px 0 26px}
+h1,h2,p{margin:0}h1{font-size:32px;letter-spacing:.02em}h2{font-size:19px}
+.tabs{padding:4px;border-radius:14px;background:#eaeae6}
+.tabs button{font-weight:bold;font-size:14px;padding:10px 23px;color:#70716e}
+.tabs [aria-pressed=true]{background:white;color:#222;box-shadow:0 1px 5px #0001}
+.cards{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(365px,1fr);gap:22px;align-items:start;margin-bottom:60px}
+section,dialog{background:white;border:1px solid #e7e7e1;border-radius:24px;box-shadow:0 4px 10px #3331;min-width:0;padding:28px}
+.chart{padding:32px;min-height:590px}
+.muted{font-size:13px;color:#71736e;font-weight:500}
+#sum{margin-top:6px;font-weight:bold;font-size:17px}
+#sum b{font-size:42px;letter-spacing:-1.8px;margin-right:6px}
+#sum b:not(:first-child){margin-left:10px}
+#sort{border:1px solid #e5e5e0;padding:9px 12px;font-size:13px;align-self:flex-start;color:#555653}
+#plot{position:relative;margin:61px 0 0 39px;height:323px}
+.line{position:absolute;left:0;right:0;border-top:1px dashed #e2e3e1}
+.line:first-child{border-top-style:solid}
+.line span{position:absolute;right:calc(100% + 10px);top:-8px;font-size:12px;color:#898a87}
+#columns{position:absolute;inset:-50px 0 -75px;display:flex;overflow-x:auto;scrollbar-width:thin;gap:0}
+.col{min-width:88px;flex:1;position:relative;display:flex;align-items:center;flex-direction:column;justify-content:flex-end;padding:50px 0 75px}
+.bar{position:relative;background:linear-gradient(var(--c),color-mix(in srgb,var(--c) 72%,white));width:68%;max-width:90px;border-radius:16px 16px 4px 4px;transition:height .25s}
+.bar:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #00000009}
+.percent,.caption{position:absolute;width:100%;text-align:center}
+.percent{bottom:calc(100% + 11px);font-size:19px;font-weight:bold;letter-spacing:-.5px}
+.caption{top:calc(100% - 60px);font-size:13px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 3px}
+.caption small{display:block;color:#81827e;font-weight:400;font-size:12px;margin-top:6px}
+.primary{background:#222320;color:white;padding:11px 16px;font-weight:bold;font-size:14px;border-radius:12px}
+.primary:hover{background:#464741}
+#count{font:14px Arial;color:#666;background:#f2f2ef;padding:4px 9px;border-radius:20px;margin-left:9px;vertical-align:2px}
+#list{margin-top:10px}
+.task{padding:12px 0;border-bottom:1px solid #ededeb}
+.task:last-child{border:0;padding-bottom:0}
+.dot{position:relative;width:19px;height:19px;flex:none;background:var(--c);border-radius:50%;box-shadow:inset 0 0 0 1px #0001;overflow:hidden}
+.dot input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.dot:focus-within{outline:2px solid #222}
+.name{flex:1;min-width:0;border:0;background:none;padding:6px;margin:0 5px;font-weight:600;border-radius:6px;text-overflow:ellipsis}
+.name:hover,.name:focus{background:#f6f6f4}
+.task svg{width:17px}
+.task .row+.row{margin-top:6px;gap:18px}
+input[type=range]{appearance:none;margin:0;min-width:0;flex:1;height:26px;background:linear-gradient(to right,var(--c) var(--p),#efefed var(--p)) no-repeat center/100% 7px;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;background:white;border:4px solid var(--c);border-radius:50%;box-shadow:0 1px 4px #0002}
+input[type=range]::-moz-range-thumb{background:white;border:4px solid var(--c);border-radius:50%}
+.amount{display:flex;align-items:center;gap:5px;background:#f7f7f5;border:1px solid #ebebe8;border-radius:9px;padding:8px 10px;color:#777;font-size:12px}
+.amount input{background:none;border:0;width:45px;text-align:right;font:bold 15px Arial;color:#212220;padding:0;appearance:textfield}
+input::-webkit-inner-spin-button{appearance:none}
+.empty{text-align:center;color:#777;padding:50px 0}
+dialog{width:min(410px,92vw);color:inherit;line-height:1.8}dialog::backdrop{background:#18182255}
+dialog p{margin:16px 0}dialog button{width:100%}
+@media(max-width:960px){.cards{grid-template-columns:100%}.chart{min-height:0;padding-bottom:85px}#plot{height:245px}}
+@media(max-width:600px){header{height:65px}.heading{margin:24px 0 18px}h1{font-size:23px}.tabs button{padding:8px 10px;font-size:13px}section,.chart{padding:18px;border-radius:18px}.chart{padding-bottom:74px}#plot{height:187px;margin:45px 0 0 28px}.line span{font-size:10px;right:calc(100% + 5px)}.col{min-width:20%}.bar{border-radius:10px 10px 3px 3px}.percent{font-size:14px;width:150%;left:-25%}.caption,.caption small{font-size:11px}.caption{white-space:normal;overflow-wrap:anywhere;max-height:59px;line-height:1.3}.caption small{margin-top:3px}#sum b{font-size:30px}#sum{font-size:14px}#sort{padding:7px;font-size:12px}.cards{gap:14px}.brand{font-size:23px}#saved{margin-right:7px}.name,.amount input{font-size:16px}}
+
+.views{background:#f1f1ee}
+.views button{font-size:13px;padding:8px 13px}
+.views svg{width:16px;height:16px}
+.chart>.flex{margin-bottom:20px}
+.chart:has(#stack:not([hidden])){padding-bottom:24px}
+#strip{display:flex;overflow:hidden;border-radius:17px;height:80px;background:#f2f2ef;margin:28px 0 10px}
+#strip div{background:linear-gradient(var(--c),color-mix(in srgb,var(--c) 77%,white));box-shadow:inset -1px 0 #ffffff99}
+.scale{font:12px Arial;color:#797a76;margin-bottom:22px}
+.detail{display:grid;align-items:center;grid-template-columns:13px 1fr auto 66px;gap:12px;padding:15px 0;border-top:1px solid #efefec;font-weight:600}
+.detail i{width:13px;height:13px;background:var(--c);border-radius:50%;border:1px solid #0001}
+.detail span{overflow-wrap:anywhere}
+.detail b{text-align:right;font-size:17px}
+@media(max-width:600px){
+.views button{padding:7px;font-size:12px;gap:3px}
+.views svg{display:none}
+.chart>.flex{margin-bottom:14px}
+#strip{height:60px;margin-top:18px}
+.detail{gap:7px;font-size:13px;grid-template-columns:13px 1fr auto 54px;padding:12px 0}
+.detail b{font-size:15px}
+}
+</style>
+<header><div class="brand"><div class="logo"><i></i><i></i><i></i></div>Tempo</div><div class="flex"><span id="saved"></span><button class="icon" id="help" aria-label="使い方"></button></div></header>
+<main>
+<div class="heading"><h1>今日の配分</h1><div class="tabs"><button id="time">時間</button><button id="effort">労力</button></div></div>
+<div class="cards">
+<section class="chart"><div class="flex"><div class="tabs views" role="group" aria-label="グラフの種類"><button id="normal">棒グラフ</button><button id="full">100%積み上げ</button></div><button id="sort"></button></div><div class="muted" id="total"></div><div id="sum"></div>
+<div id="stack" hidden>
+<div id="strip" aria-hidden="true"></div>
+<div class="flex scale"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+<div id="details"></div>
+</div><div id="plot"><div id="grid"></div><div id="columns"></div></div></section>
+<section><div class="flex"><h2>タスク<span id="count"></span></h2><button class="primary" id="add">タスクを追加</button></div><div id="list"></div></section>
+</div></main>
+<dialog id="guide"><h2>Tempo の使い方</h2><p>タスク名を押すと名前を、色の丸を押すと棒の色を変更できます。</p><p>時間は分単位、労力は自分で決めたポイントで入力します。スライダーや数値欄で調整すると、合計に占める割合が棒グラフに表示されます。</p><p>時間と労力の数値は別々に保存されます。データはこのブラウザに残り、日付が変わっても引き継がれます。</p><form method="dialog"><button class="primary">閉じる</button></form></dialog>
+<script>
+const $=id=>document.getElementById(id)
+const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'
+$('time').insertAdjacentHTML('afterbegin',icon('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l4 2'))
+$('effort').insertAdjacentHTML('afterbegin',icon('M14 2 4 14h7l-1 8 10-12h-7z'))
+$('help').innerHTML=icon('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2 M12 17h.01')
+$('help').onclick=()=>$('guide').showModal()
+$('add').insertAdjacentHTML('afterbegin',icon('M12 4v16M4 12h16'))
+const colors=['#8068ff','#39cdad','#ff9457','#f47fac','#65abff','#ffcb49','#aecb55']
+let state={mode:'time',sorted:false,tasks:['資料作成','ミーティング','メール対応','勉強','運動'].map((name,i)=>({name,color:colors[i],time:[120,90,45,75,30][i],effort:[40,15,10,25,10][i]}))}
+try{state=JSON.parse(localStorage.tempo1)||state}catch{}
+const tasks=state.tasks
+function save(){
+try{localStorage.tempo1=JSON.stringify(state);$('saved').innerHTML=icon('M7 18H6a5 5 0 1 1 0-10 7 7 0 0 1 13 1 4.5 4.5 0 0 1 0 9h-1 M9 15l3 3 5-6')+'自動保存済み'}catch{$('saved').textContent='保存できません'}
+}
+$('normal').insertAdjacentHTML('afterbegin',icon('M4 20V10M12 20V3M20 20V7'))
+$('full').insertAdjacentHTML('afterbegin',icon('M2 5h20v14H2zM11 5v14M17 5v14'))
+$('normal').onclick=()=>{state.stacked=false;chart()}
+$('full').onclick=()=>{state.stacked=true;chart()}
+function drawStack(items,m,sum){
+const strip=$('strip'),details=$('details')
+strip.replaceChildren()
+details.replaceChildren()
+if(!sum){
+ const hint=document.createElement('p')
+ hint.className='muted'
+ hint.textContent=items.length?'数値を入力すると配分が表示されます。':'タスクを追加すると配分が表示されます。'
+ details.append(hint)
+}
+for(const x of items){
+ const pct=sum?100*x[m]/sum:0
+ const label=(pct>0&&pct<0.1?'<0.1':Number(pct.toFixed(1)))+'%'
+ const name=x.name||'無題'
+ if(x[m]){
+  const part=document.createElement('div')
+  part.style.flex=x[m]+' 1 0'
+  part.style.setProperty('--c',x.color)
+  part.title=name+' '+label
+  strip.append(part)
+ }
+ const row=document.createElement('div')
+ row.className='detail'
+ row.style.setProperty('--c',x.color)
+ row.innerHTML='<i></i><span></span><small class="muted"></small><b></b>'
+ row.children[1].textContent=name
+ row.children[2].textContent=x[m]+(m==='time'?'分':' pt')
+ row.lastChild.textContent=label
+ details.append(row)
+}
+}
+function chart(){
+const m=state.mode,t=m==='time',sum=tasks.reduce((s,x)=>s+x[m],0)
+$('total').textContent=t?'合計時間':'合計労力'
+$('sum').innerHTML=t?(sum>=60?'<b>'+Math.floor(sum/60)+'</b>時間':'')+(sum%60||!sum?'<b>'+sum%60+'</b>分':''):'<b>'+sum+'</b> pt'
+const sorted=tasks.slice()
+if(state.sorted)sorted.sort((a,b)=>b[m]-a[m])
+const stacked=!!state.stacked
+$('normal').setAttribute('aria-pressed',!stacked)
+$('full').setAttribute('aria-pressed',stacked)
+$('plot').hidden=stacked
+$('stack').hidden=!stacked
+if(stacked){drawStack(sorted,m,sum);save();return}
+const peak=Math.max(0,...tasks.map(x=>x[m]))
+const step=[5,10,15,20,25].find(v=>peak<=sum*v*4/100)
+$('grid').innerHTML=Array.from({length:5},(_,i)=>'<div class="line" style="bottom:'+i*25+'%"><span>'+i*step+'%</span></div>').join('')
+const box=$('columns')
+while(box.children.length>tasks.length)box.lastChild.remove()
+sorted.forEach((x,i)=>{
+let col=box.children[i]
+if(!col){col=document.createElement('div');col.className='col';col.innerHTML='<div class="bar"><div class="percent"></div></div><div class="caption"></div>';box.append(col)}
+const pct=sum?x[m]*100/sum:0,bar=col.firstChild
+bar.style.height=pct/(4*step)*100+'%'
+bar.style.setProperty('--c',x.color)
+bar.firstChild.textContent=(pct&&pct<1?'<1':Math.round(pct))+'%'
+const cap=col.lastChild
+cap.textContent=x.name||'無題'
+cap.append(document.createElement('small'))
+cap.lastChild.textContent=x[m]+(t?'分':' pt')
+col.title=cap.textContent
+})
+save()
+}
+function render(){
+const m=state.mode,t=m==='time'
+for(const key of ['time','effort'])$(key).setAttribute('aria-pressed',key===m)
+$('sort').innerHTML=icon('M3 6h11M3 11h8M3 16h5M18 5v15m-4-4 4 4 4-4')+(state.sorted?'多い順':'登録順')
+$('count').textContent=tasks.length
+$('list').innerHTML=tasks.length?'':'<p class="empty">タスクを追加して始めましょう</p>'
+tasks.forEach((x,i)=>{
+const row=document.createElement('div')
+row.className='task'
+row.innerHTML='<div class="row"><label class="dot" title="色を変更"><input type="color" aria-label="色を変更"></label><input class="name" placeholder="タスク名" aria-label="タスク名"><button class="icon" aria-label="削除" title="削除">'+icon('M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7')+'</button></div><div class="row"><input type="range" min="0" aria-label="配分を調整"><label class="amount"><input type="number" inputmode="numeric" min="0" max="99999" aria-label="配分の数値">'+(t?'分':'pt')+'</label></div>'
+const [color,name,slider,num]=row.querySelectorAll('input')
+name.value=x.name;color.value=x.color
+row.style.setProperty('--c',x.color)
+name.oninput=()=>{x.name=name.value;chart()}
+name.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)name.blur()}
+name.onblur=()=>{name.value=x.name=x.name.trim()||'無題';chart()}
+color.oninput=()=>{row.style.setProperty('--c',x.color=color.value);chart()}
+row.querySelector('button').onclick=()=>{if(confirm('「'+x.name+'」を削除しますか？')){tasks.splice(i,1);render()}}
+const update=()=>{
+slider.max=Math.max(t?180:100,x[m]);slider.value=x[m]
+row.style.setProperty('--p',100*x[m]/slider.max+'%')
+}
+num.value=x[m];update()
+num.oninput=()=>{x[m]=Math.max(0,Math.min(99999,Math.round(+num.value)));if(num.value!=='')num.value=x[m];update();chart()}
+num.onblur=()=>num.value=x[m]
+slider.oninput=()=>{num.value=x[m]=+slider.value;row.style.setProperty('--p',100*x[m]/slider.max+'%');chart()}
+$('list').append(row)
+})
+chart()
+}
+for(const key of ['time','effort'])$(key).onclick=()=>{state.mode=key;render()}
+$('sort').onclick=()=>{state.sorted=!state.sorted;render()}
+$('add').onclick=()=>{
+tasks.push({name:'新しいタスク',color:colors.find(c=>!tasks.some(x=>x.color===c))||colors[tasks.length%colors.length],time:30,effort:10})
+render()
+const input=$('list').lastChild.querySelector('.name')
+input.focus();input.select()
+$('columns').scrollLeft=$('columns').scrollWidth
+}
+render()
+</script></html>
