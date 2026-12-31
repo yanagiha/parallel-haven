@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>いちにち｜24時間の記録</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f7f3;color:#203b38;font:15px/1.6 "Yu Gothic UI","Hiragino Sans",Meiryo,sans-serif}
+main{max-width:1100px;margin:auto;padding:30px 24px}
+header,.row,.nav,button,.brand,.item{display:flex;align-items:center;gap:10px}
+header,.row{justify-content:space-between}
+header{margin-bottom:24px;flex-wrap:wrap}
+.brand{font-size:23px;letter-spacing:.08em;font-weight:750}
+.logo{width:35px;height:35px;border-radius:50%;background:conic-gradient(#f7b563 0 24%,transparent 24% 26%,#227968 26% 98%,transparent 98%)}
+button,input,textarea{font:inherit;color:inherit}
+button,.date{border:1px solid #dbe3dc;border-radius:10px;background:white;padding:7px 14px;cursor:pointer;justify-content:center;font-size:14px;font-weight:600;position:relative}
+button:hover,.date:hover{background:#edf5ef}
+.date input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.date:focus-within,:focus-visible{outline:2px solid #228775}
+.arrow{font:24px/22px Arial;width:36px}
+.nav{gap:6px}
+.grid{display:grid;grid-template-columns:1.12fr 1fr;gap:20px;align-items:start}
+section{background:white;border-radius:22px;border:1px solid #e1e7df;padding:24px 26px;box-shadow:0 5px 18px #24433005;min-width:0}
+h2,h3{margin:0;font-size:18px;letter-spacing:.04em}
+h3{font-size:16px}
+small,p,footer,.duration{font-size:13px;color:#607672}
+p{margin:7px 0 14px}
+svg{display:block;width:100%;max-width:470px;margin:6px auto;overflow:visible}
+svg text{text-anchor:middle;dominant-baseline:central;pointer-events:none;fill:#263e40}
+path:hover{filter:brightness(.95)}
+.stats{display:flex;background:#f4f7f4;border-radius:14px;padding:14px 0;text-align:center}
+.stats div{flex:1}
+.stats div+div{border-left:1px solid #d8e2dc}
+strong{display:block;font-size:20px}
+textarea{width:100%;padding:10px 14px;line-height:34px;resize:vertical;min-height:144px;display:block;border:1px solid #cddbd5;border-radius:12px;background:repeating-linear-gradient(#fbfcfa 0 33px,#e6ede8 33px 34px) 0 10px;font-variant-numeric:tabular-nums;font-size:16px}
+textarea::placeholder{color:#81938b}
+.actions{margin:12px 0 22px;flex-wrap:wrap}
+.green{background:#216f60;color:white;border-color:#216f60}
+.green:hover{background:#175449}
+#badge{color:#186c59;background:#e4f3eb;padding:4px 11px;border-radius:20px;font-size:12px;font-weight:bold}
+#errors{white-space:pre-line;color:#aa422d;font-size:13px;margin-top:8px}
+.item{border-top:1px solid #e7ece8;padding:10px 0;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.name{flex:1;overflow-wrap:anywhere;font-weight:600}
+.time{font:13px Arial;font-variant-numeric:tabular-nums;color:#536965}
+#list{margin-top:10px}
+footer{text-align:center;padding:18px 0}
+[hidden]{display:none}
+@media(max-width:800px){.grid{grid-template-columns:1fr}main{max-width:570px;padding:18px 12px}section{padding:18px}header{justify-content:center;margin-bottom:16px}.nav{gap:4px}.date,button{padding:7px 9px}.item{gap:7px}.stats strong{font-size:17px}}
+@media print{body{background:white}button,.editor,footer{display:none}.grid{display:block}section{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+<main>
+<header><div class="brand"><span class="logo"></span>いちにち</div>
+<div class="nav"><button class="arrow" id="prev" aria-label="前の日">‹</button>
+<label class="date"><span id="dateText"></span><input id="date" type="date" aria-label="記録日"></label>
+<button class="arrow" id="next" aria-label="次の日">›</button><button id="today">今日</button></div></header>
+<div class="grid">
+<section><div class="row"><h2>1日の時間配分</h2><span id="badge">入力例</span></div>
+<svg id="chart" viewBox="-250 -250 500 500" role="img" aria-label="0時から時計回りに進む24時間の円グラフ"></svg>
+<div class="stats"><div><small>記録した時間</small><strong id="total"></strong></div><div><small>未記録</small><strong id="free"></strong></div></div>
+</section>
+<section>
+<div class="editor">
+<div class="row"><h2><label for="entry">やったこと</label></h2><small id="saved" role="status"></small></div>
+<p>1行に1つ、時間と内容を入力するとグラフに反映されます。</p>
+<textarea id="entry" rows="5" spellcheck="false" placeholder="0時～7時：睡眠&#10;7時15分～7時45分：食事&#10;9:00～12:30：仕事"></textarea>
+<div id="errors" role="status"></div>
+<div class="row actions"><button id="sample">入力例を使う</button><button class="green" id="print">印刷・PDF保存</button></div>
+</div>
+<div class="row"><h3 id="heading">記録一覧</h3><small id="count"></small></div>
+<div id="list"></div>
+</section></div>
+<footer>記録はこのブラウザに日付ごとに保存されます。日をまたぐ場合は、24時と翌日の0時で分けてください。</footer>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),entry=$('entry'),date=$('date')
+const example=['0時～7時：睡眠','7時～7時45分：朝食','8時～9時：通勤','9時～12時：仕事','12時～13時：昼食','13時～17時30分：仕事','18時～19時：散歩','19時～20時：夕食','20時～23時：自由時間'].join('\n')
+const pad=n=>String(n).padStart(2,'0'),clock=m=>pad(Math.floor(m/60))+':'+pad(m%60)
+const duration=m=>(m>=60?Math.floor(m/60)+'時間':'')+(m%60||!m?m%60+'分':'')
+const key=()=> 'ichinichi.v1.'+date.value
+let preview=false
+const memory=new Map()
+function openDay(d){
+ date.value=[String(d.getFullYear()).padStart(4,'0'),pad(d.getMonth()+1),pad(d.getDate())].join('-')
+ $('dateText').textContent=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+'日月火水木金土'[d.getDay()]+'）'
+ let value=memory.get(key())
+ try{value=value??localStorage.getItem(key());$('saved').textContent=value?'保存済み':''}catch{$('saved').textContent='一時保存のみ'}
+ preview=value==null&&!memory.size
+ try{preview=preview&&!localStorage.getItem('ichinichi.started')}catch{}
+ entry.value=value||''
+ render()
+}
+function move(n){const d=new Date(date.value+'T12:00');d.setDate(d.getDate()+n);openDay(d)}
+$('prev').onclick=()=>move(-1)
+$('next').onclick=()=>move(1)
+$('today').onclick=()=>openDay(new Date())
+date.onchange=()=>openDay(date.value?new Date(date.value+'T12:00'):new Date())
+function update(){
+ preview=false
+ memory.set(key(),entry.value)
+ try{localStorage.setItem(key(),entry.value);localStorage.setItem('ichinichi.started','1');$('saved').textContent='保存済み'}catch{$('saved').textContent='一時保存のみ'}
+ render()
+}
+entry.oninput=update
+$('sample').onclick=()=>{entry.value=example;update();entry.focus()}
+$('print').onclick=()=>window.print()
+function parse(raw){
+ const rows=[],errors=[]
+ raw.split('\n').forEach((line,i)=>{
+ if(!line.trim())return
+ const s=line.trim().replace(/[０-９：]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248))
+ const m=s.match(/^(\d{1,2})\s*(?:時\s*(?:(\d{1,2})\s*分?|半)?|:(\d{1,2}))?\s*(?:[~〜～―–ー-]|から)\s*(\d{1,2})\s*(?:時\s*(?:(\d{1,2})\s*分?|半)?|:(\d{1,2}))?(?:\s*:\s*|\s+)(.+)$/)
+ const err=t=>errors.push((i+1)+'行目　'+t)
+ if(!m||/^[\d時分半:\s]+(?:[~〜～―–ー-]|から)\s*\d{1,2}:\d{1,2}$/.test(s))return err('「7時15分～8時：食事」のように入力してください。')
+ const parts=s.split(/(?:[~〜～―–ー-]|から)/)
+ const x=+(m[2]||m[3]||(/^\d+\s*時\s*半/.test(parts[0])?30:0)),y=+(m[5]||m[6]||(/^\s*\d+\s*時\s*半/.test(parts[1])?30:0))
+ const a=m[1]*60+x,b=m[4]*60+y
+ if(x>59||y>59||a>=1440||b>1440)return err('時刻は0:00～24:00、分は0～59で指定してください。')
+ if(b<=a)return err('終了は開始より後にしてください。日をまたぐ記録は24時で分けます。')
+ const hit=rows.find(r=>a<r.b&&b>r.a)
+ if(hit)return err(hit.line+'行目と時間が重なるため、この行は未反映です。')
+ rows.push({a,b,name:m[7].trim(),line:i+1})
+ })
+ return {rows:rows.sort((r,t)=>r.a-t.a),errors}
+}
+const palette=['#aabdef','#ffd18d','#83d0be','#a7d8ed','#edafa6','#cbb5ea','#b8db96','#f2b2ce','#e3c59f']
+function point(t,r){let v=t*Math.PI/720;return [r*Math.sin(v),-r*Math.cos(v)]}
+function draw(tag,attrs,label,parent=$('chart')){
+ const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+ for(const k in attrs)el.setAttribute(k,attrs[k])
+ if(label!=null)el.textContent=label
+ parent.append(el);return el
+}
+function render(){
+ const {rows,errors}=parse(preview?example:entry.value)
+ $('errors').textContent=errors.join('\n')
+ $('sample').hidden=!!entry.value.trim()
+ $('badge').textContent=preview?'入力例・未保存':'24時間'
+ $('heading').textContent=preview?'入力例の内訳':'記録一覧'
+ $('count').textContent=rows.length+'件'
+ $('chart').replaceChildren();$('list').replaceChildren()
+ draw('circle',{r:201,fill:'#edf0ed'})
+ const colors=new Map()
+ let sum=0
+ for(const {a,b,name} of rows){
+ const len=b-a,mid=(a+b)/2
+ sum+=len
+ if(!colors.has(name))colors.set(name,palette[colors.size%palette.length])
+ const fill=colors.get(name)
+ const sector=len===1440?draw('circle',{r:201,fill}):draw('path',{d:'M0 0 L'+point(a,201)+' A201 201 0 '+(len>720?1:0)+' 1 '+point(b,201)+'Z',fill,stroke:'white','stroke-width':Math.min(1.8,len*.13)})
+ const time=clock(a)+' – '+clock(b)
+ draw('title',{},time+'　'+name+'（'+duration(len)+'）',sector)
+ const [x,y]=point(mid,len===1440?0:len>=160?117:len<80?165:151)
+ const room=Math.min(198-Math.hypot(x,y),Math.hypot(x,y)*Math.sin(Math.min(len,720)*Math.PI/1440))
+ const size=len<55?13:len<80?14:16
+ const limit=len===1440?16:Math.min(8,Math.floor((room-2)*2/size))
+ const letters=Array.from(name)
+ if(limit>=2&&letters.length<=limit)draw('text',{x,y,'font-size':size,'font-weight':650},name)
+ const item=document.createElement('div');item.className='item'
+ for(const [cls,txt] of [['dot',''],['time',time],['name',name],['duration',duration(len)]]){
+ const span=document.createElement('span');span.className=cls;span.textContent=txt
+ if(cls==='dot')span.style.background=fill
+ item.append(span)
+ }
+ $('list').append(item)
+ }
+ for(let i=0;i<96;i++){
+ const t=i*15,[x1,y1]=point(t,205),[x2,y2]=point(t,i%4?209:215)
+ draw('line',{x1,y1,x2,y2,stroke:i%4?'#c5d1ca':'#617975','stroke-width':i%4?1:2})
+ if(i%4===0){const [x,y]=point(t,233);draw('text',{x,y,'font-size':i%24?14:19,'font-weight':i%24?450:750},i/4)}
+ }
+ if(!rows.length){draw('text',{x:0,y:0,'font-size':17},'未記録');$('list').textContent='まだ記録がありません。'}
+ $('total').textContent=duration(sum);$('free').textContent=duration(1440-sum)
+}
+openDay(new Date())
+</script>
+</html>
