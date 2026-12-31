@@ -13,6 +13,7 @@ const IndexPage = () => (
       <li><Link to="/movie/">movie</Link></li>
       <li><Link to="/sintyoku/">sintyoku</Link></li>
       <li><a href="/tempo/">rouryoku</a></li>
+      <li><a href="/ichinichi/">ichinichi</a></li>
     </ul>
   </Layout>
 )
